@@ -408,6 +408,7 @@ tr:hover td{background:var(--gris)}
       <div class="form-group"><span class="fl">Date paiement</span><input class="inp inp-sm" id="mag-paiement-date" type="date"></div>
       <div class="form-group"><span class="fl">Remise supplémentaire (€)</span><input class="inp inp-sm" id="mag-paiement-remise" type="number" step="0.01" min="0" placeholder="0.00" value="0" onchange="majCalcLivraison()"></div>
     </div>
+    <div class="form-group" style="margin-top:8px"><span class="fl">📝 Note sur le reçu (facultatif)</span><input class="inp inp-sm note-recu" id="mag-paiement-note" maxlength="160" placeholder="Apparaîtra sur le reçu et son PDF"></div>
     <div id="mag-paiement-recap" style="margin-top:8px;font-size:12px;color:var(--gris4)"></div>
   </div>
   <div class="modal-footer">
@@ -433,6 +434,7 @@ tr:hover td{background:var(--gris)}
     </select>
   </div>
   <div class="form-group" style="margin-bottom:12px"><span class="fl">Date paiement</span><input class="inp" id="paiement-mag-date" type="date"></div>
+  <div class="form-group" style="margin-bottom:12px"><span class="fl">📝 Note sur le reçu (facultatif)</span><input class="inp note-recu" id="paiement-mag-note" maxlength="160" placeholder="Apparaîtra sur le reçu et son PDF"></div>
   <div class="modal-footer">
     <button class="btn btn-secondary" onclick="fermerModal('modal-paiement-mag')">Annuler</button>
     <button class="btn btn-primary" onclick="confirmerPaiementMag()">✅ Enregistrer & Reçu</button>
@@ -456,6 +458,7 @@ tr:hover td{background:var(--gris)}
     </select>
   </div>
   <div class="form-group" style="margin-bottom:12px"><span class="fl">Date paiement</span><input class="inp" id="paiement-pc-date" type="date"></div>
+  <div class="form-group" style="margin-bottom:12px"><span class="fl">📝 Note sur le reçu (facultatif)</span><input class="inp note-recu" id="paiement-pc-note" maxlength="160" placeholder="Apparaîtra sur le reçu et son PDF"></div>
   <div class="modal-footer">
     <button class="btn btn-secondary" onclick="fermerModal('modal-paiement-pc')">Annuler</button>
     <button class="btn btn-primary" onclick="confirmerPaiementPC()">✅ Enregistrer</button>
@@ -649,7 +652,7 @@ tr:hover td{background:var(--gris)}
     <div class="sb-user">
       <div class="sb-user-name" id="sb-nom">—</div>
       <div class="sb-user-role" id="sb-role">—</div>
-      <div id="app-version" style="font-size:10px;color:#9aa3b5;margin-top:6px;letter-spacing:.3px" title="Version du fichier en ligne">Version 11/11/2026 — R28</div>
+      <div id="app-version" style="font-size:10px;color:#9aa3b5;margin-top:6px;letter-spacing:.3px" title="Version du fichier en ligne">Version 21/11/2026 — R29</div>
     </div>
     <nav class="sb-nav">
       <div class="sb-section">Tableau de bord</div>
@@ -1001,7 +1004,21 @@ tr:hover td{background:var(--gris)}
           <table>
             <thead><tr>
               <th><input type="checkbox" id="mag-check-all" onclick="selToutMag()"></th>
-              <th>Immat.</th><th>Client</th><th>Entrée</th><th>Sortie</th><th>Jours</th><th>Tarif/j</th><th>Total</th><th>Remise</th><th>Net</th><th>Payé</th><th>Reste</th><th>Statut</th><th>N° Reçu</th><th>Actions</th>
+              <th title="Cliquer pour trier" style="cursor:pointer;user-select:none" onclick="trierMagasinage('immat')">Immat.<span id="magtri-immat"></span></th>
+              <th title="Cliquer pour trier" style="cursor:pointer;user-select:none" onclick="trierMagasinage('vehicule')">Véhicule<span id="magtri-vehicule"></span></th>
+              <th title="Cliquer pour trier" style="cursor:pointer;user-select:none" onclick="trierMagasinage('client')">Client<span id="magtri-client"></span></th>
+              <th title="Cliquer pour trier" style="cursor:pointer;user-select:none" onclick="trierMagasinage('date_entree')">Entrée<span id="magtri-date_entree"></span></th>
+              <th title="Cliquer pour trier" style="cursor:pointer;user-select:none" onclick="trierMagasinage('date_sortie')">Sortie<span id="magtri-date_sortie"></span></th>
+              <th title="Cliquer pour trier" style="cursor:pointer;user-select:none" onclick="trierMagasinage('jours')">Jours<span id="magtri-jours"></span></th>
+              <th title="Cliquer pour trier" style="cursor:pointer;user-select:none" onclick="trierMagasinage('tarif')">Tarif/j<span id="magtri-tarif"></span></th>
+              <th title="Cliquer pour trier" style="cursor:pointer;user-select:none" onclick="trierMagasinage('total')">Total<span id="magtri-total"></span></th>
+              <th title="Cliquer pour trier" style="cursor:pointer;user-select:none" onclick="trierMagasinage('remise')">Remise<span id="magtri-remise"></span></th>
+              <th title="Cliquer pour trier" style="cursor:pointer;user-select:none" onclick="trierMagasinage('net')">Net<span id="magtri-net"></span></th>
+              <th title="Cliquer pour trier" style="cursor:pointer;user-select:none" onclick="trierMagasinage('paye')">Payé<span id="magtri-paye"></span></th>
+              <th title="Cliquer pour trier" style="cursor:pointer;user-select:none" onclick="trierMagasinage('reste')">Reste<span id="magtri-reste"></span></th>
+              <th title="Cliquer pour trier" style="cursor:pointer;user-select:none" onclick="trierMagasinage('statut')">Statut<span id="magtri-statut"></span></th>
+              <th title="Cliquer pour trier" style="cursor:pointer;user-select:none" onclick="trierMagasinage('recu')">N° Reçu<span id="magtri-recu"></span></th>
+              <th>Actions</th>
             </tr></thead>
             <tbody id="mag-tbody"></tbody>
           </table>
@@ -1751,6 +1768,7 @@ tr:hover td{background:var(--gris)}
     <div class="form-group" id="bl-montant-group"><span class="fl">Montant (€)</span><input class="inp" id="bl-montant" type="number" placeholder="0" min="0"></div>
     <div class="form-group"><span class="fl">Date</span><input class="inp" id="bl-date" type="date"></div>
     <div class="form-group"><span class="fl">Heure de la mission</span><input class="inp" id="bl-heure" type="time"></div>
+    <div class="form-group" style="grid-column:1/-1"><span class="fl">📝 Note sur le reçu (facultatif)</span><input class="inp note-recu" id="bl-note" maxlength="160" placeholder="Apparaîtra sur le reçu espèces et son PDF"></div>
   </div>
   <div class="modal-footer">
     <button class="btn btn-secondary" onclick="fermerModal('modal-bl')">Annuler</button>
@@ -1828,6 +1846,7 @@ tr:hover td{background:var(--gris)}
     </select>
   </div>
   <div class="form-group" style="margin-bottom:12px"><span class="fl">Date paiement</span><input class="inp" id="paiement-date" type="date"></div>
+  <div class="form-group" style="margin-bottom:12px"><span class="fl">📝 Note sur le reçu (facultatif)</span><input class="inp note-recu" id="paiement-note" maxlength="160" placeholder="Apparaîtra sur le reçu et son PDF"></div>
   <div style="background:var(--bleu-lt);border-radius:8px;padding:8px 12px;font-size:11px;color:var(--bleu);margin-bottom:4px">
     ✅ Un reçu <strong>SEC-XXXXXX</strong> sera automatiquement généré et visible dans l'onglet Reçus.
   </div>
@@ -2508,10 +2527,14 @@ async function chargerAlertesMissions(){
       if(isNaN(debut)) return;
       const heures=(now-debut)/3600000;
       if(heures<2) return; // seuil : 2h
-      bloques.push({nom:c.nom||"—", lieu:c.lieu_embarquement||"—", dest:c.destination||"",
-        camion:c.camion||"", heures:heures, lat:c.lat, lng:c.lng});
+      bloques.push({id:d.id, nom:c.nom||"—", lieu:c.lieu_embarquement||"—", dest:c.destination||"",
+        camion:c.camion||"", heures:heures, lat:c.lat, lng:c.lng,
+        debut:c.heure_debut_mission||""});
     });
     bloques.sort((a,b)=>b.heures-a.heures);
+    // Les détails restent côté JS : les boutons ne transportent que l'identifiant,
+    // pour qu'un nom contenant une apostrophe (D'Angelo) ne casse pas le HTML. (R29)
+    _missionsLive={}; bloques.forEach(m=>{ _missionsLive[m.id]=m; });
     if(!bloques.length){ card.style.display="none"; return; }
     card.style.display="block";
     let html=`<div style="font-size:12px;color:var(--rouge);font-weight:700;margin-bottom:8px">${bloques.length} mission(s) ouverte(s) depuis plus de 2h</div>`;
@@ -2523,11 +2546,69 @@ async function chargerAlertesMissions(){
         <div style="display:flex;align-items:center;gap:6px">
           <span style="background:var(--rouge);color:white;padding:2px 8px;border-radius:10px;font-weight:700;font-size:11px">${m.heures.toFixed(1)}h</span>
           ${mapsUrl?`<button class="btn btn-secondary btn-sm" onclick="window.open('${mapsUrl}','_blank')">📍</button>`:""}
+          <button class="btn btn-secondary btn-sm adm-only" title="Saisir le BL à la place du chauffeur"
+            onclick="reprendreMissionLive('${m.id}')">▶️ Reprendre</button>
+          <button class="btn btn-danger btn-sm adm-only" title="Clôturer la mission sans créer de BL"
+            onclick="cloturerMissionLive('${m.id}')">✖️ Clôturer</button>
         </div>
       </div>`;
     });
     el.innerHTML=html;
   }catch(e){ card.style.display="none"; console.error(e); }
+}
+
+// ── MISSIONS NON VALIDÉES : la main à l'admin ── (R29)
+// Un chauffeur qui oublie de valider laisse sa mission ouverte dans "chauffeurs_live".
+// L'admin peut soit la REPRENDRE (saisir le BL lui-même à partir des informations
+// remontées par le téléphone), soit la CLÔTURER (elle disparaît, aucun BL n'est créé).
+// À savoir : la saisie en cours du chauffeur (montant, photos, signature) reste sur SON
+// téléphone (localStorage) et ne remonte jamais dans Firestore — seules les informations
+// ci-dessous sont récupérables : chauffeur, camion, embarquement, destination, heure de début.
+var _missionsLive={};
+function reprendreMissionLive(uid){
+  if(!estAdminConnecte()){ toast("Action réservée à l'administrateur","err"); return; }
+  if(typeof ouvrirModalBLAdmin!=="function"){ toast("Formulaire BL indisponible","err"); return; }
+  const m=_missionsLive[uid];
+  if(!m){ toast("Mission introuvable — rafraîchissez le tableau de bord","err"); return; }
+  const nom=m.nom, emb=(m.lieu==="—"?"":m.lieu), dest=m.dest, debutISO=m.debut;
+  ouvrirModalBLAdmin();
+  const sch=G("bl-chauffeur");
+  if(sch){
+    sch.value=nom;
+    if(sch.value!==nom) toast("Chauffeur « "+nom+" » absent de la liste : à choisir à la main","err");
+  }
+  if(G("bl-emb"))  G("bl-emb").value=emb||"";
+  if(G("bl-dest")) G("bl-dest").value=dest||"";
+  // Date et heure = début réel de la mission, pour que le tarif (NORMAL/TN/TW) soit juste
+  const d=debutISO?new Date(debutISO):null;
+  if(d && !isNaN(d.getTime())){
+    if(G("bl-date"))  G("bl-date").value=d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2);
+    if(G("bl-heure")) G("bl-heure").value=("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2);
+  }
+  toast("Mission de "+nom+" reprise — complétez puis enregistrez. Pensez ensuite à « Clôturer ».");
+}
+
+async function cloturerMissionLive(uid){
+  if(!estAdminConnecte()){ toast("Action réservée à l'administrateur","err"); return; }
+  const nom=(_missionsLive[uid]||{}).nom||"ce chauffeur";
+  if(!confirm("Clôturer la mission en cours de "+nom+" ?\n\n"
+    +"• Elle disparaît du tableau de bord\n"
+    +"• Le chauffeur repart sur une mission vierge\n"
+    +"• AUCUN bon de livraison n'est créé\n\n"
+    +"Si la course a réellement eu lieu, utilisez d'abord « Reprendre » pour saisir le BL.")) return;
+  loader(true,"Clôture de la mission...");
+  try{
+    await db.collection("chauffeurs_live").doc(uid).set({
+      en_mission:false, lieu_embarquement:"", destination:"", heure_debut_mission:"",
+      updated_at:firebase.firestore.FieldValue.serverTimestamp()
+    },{merge:true});
+    logAudit("cloture_mission_non_validee",{chauffeur:nom, doc_id:uid});
+    toast("Mission de "+nom+" clôturée ✅");
+    chargerAlertesMissions();
+  }catch(e){
+    toast("Erreur : "+((e&&(e.code||e.message))||e),"err"); console.error("cloturerMissionLive:",e);
+  }
+  loader(false);
 }
 
 // ── ALERTE : GARDIENNAGE LONGUE DURÉE (+30 jours) ──
@@ -3522,6 +3603,13 @@ function badgeModePaiement(mode, typeRecu){
   if(!m) return "";
   return `<br><span style="font-size:9px;background:${m.bg};color:${m.c};padding:1px 5px;border-radius:8px;font-weight:700;display:inline-block;margin-top:2px">${m.t}</span>`;
 }
+// ── NOTE LIBRE SUR LE REÇU ── (R29)
+// Saisie au moment du paiement, enregistrée sur le reçu, affichée dans la liste
+// des reçus ET imprimée sur le PDF. Les champs sont vidés à l'ouverture de chaque
+// fenêtre de paiement : une note ne doit JAMAIS se retrouver sur le reçu suivant.
+function lireNoteRecu(id){ const el=G(id); return el ? String(el.value||"").trim().slice(0,160) : ""; }
+function viderNotesRecu(){ document.querySelectorAll(".note-recu").forEach(el=>{ el.value=""; }); }
+
 function chargerRecus(){
   loader(true);
   db.collection("recus").limit(500).get().then(snap=>{
@@ -3564,7 +3652,7 @@ function chargerRecus(){
         <td>${r.chauffeur_nom||"—"}</td>
         <td style="font-weight:600">${r.nom_client||"—"}</td>
         <td style="font-size:11px">${r.marque||""} ${r.modele||""}${r.immatriculation?` <span style="font-family:monospace;font-size:10px">${r.immatriculation}</span>`:""}</td>
-        <td style="font-size:11px">${r.mission||r.designation||r.num_doc||"—"}</td>
+        <td style="font-size:11px">${r.mission||r.designation||r.num_doc||"—"}${r.note?`<br><span style="color:#7a5a3a;font-style:italic">📝 ${r.note}</span>`:""}</td>
         <td style="font-weight:900;color:var(--vert)">${fmtMontant(r.montant)}</td>
         <td style="color:var(--bleu);font-size:11px">${r.bon_num||r.num_doc||"—"}</td>
         <td id="imp-rc-${r.id}" data-n="${r.nb_impressions||0}" style="text-align:center">${badgeImprime(r.imprime,r.nb_impressions||1,r.date_impression)}</td>
@@ -4391,6 +4479,51 @@ function netMagasinage(m){
   const brut=stockeBrut>0?stockeBrut:joursMagasinage(m)*tarif;
   return Math.max(0, brut-remise);
 }
+// ── TRI DU TABLEAU GARDIENNAGE ── (R29)
+// Les en-têtes de colonnes sont cliquables : 1er clic = tri, 2e clic = sens inverse.
+// Le tri s'applique APRÈS les filtres et ne touche ni les totaux ni les données.
+var _magTri={col:"date_entree", sens:-1};   // par défaut : entrée la plus récente en haut
+var _MAG_COLS_TRI=["immat","vehicule","client","date_entree","date_sortie","jours",
+                   "tarif","total","remise","net","paye","reste","statut","recu"];
+function trierMagasinage(col){
+  if(!_MAG_COLS_TRI.includes(col)) return;
+  if(_magTri.col===col) _magTri.sens=-_magTri.sens;
+  else _magTri={col:col, sens:["immat","vehicule","client","recu"].includes(col)?1:-1};
+  chargerMagasinage();
+}
+// Valeur comparable d'une ligne pour la colonne demandée.
+// Les montants reprennent EXACTEMENT les formules affichées (netMagasinage, joursMagasinage)
+// pour que l'ordre à l'écran corresponde toujours aux chiffres affichés.
+function _magValeurTri(m,col){
+  const jours=joursMagasinage(m);
+  const tarif=parseFloat(m.tarif_jour)||40;
+  switch(col){
+    case "immat":       return String(m.immat||"").toUpperCase();
+    case "vehicule":    return String(m.vehicule||"").toUpperCase();
+    case "client":      return String(m.client||"").toUpperCase();
+    case "date_entree": return toComp(m.date_entree)||"";
+    case "date_sortie": return toComp(m.date_sortie)||"";   // en cours → "" (en bas en décroissant)
+    case "jours":       return jours;
+    case "tarif":       return tarif;
+    case "total":       return parseFloat(m.montant_total)||(jours*tarif);
+    case "remise":      return parseFloat(m.remise)||0;
+    case "net":         return netMagasinage(m);
+    case "paye":        return parseFloat(m.paye_montant)||0;
+    case "reste":       return Math.max(0, netMagasinage(m)-(parseFloat(m.paye_montant)||0));
+    case "statut":      return m.statut==="en_cours" ? "0_en_cours"
+                             : ({impaye:"1_impaye",partiel:"2_partiel",paye:"3_paye"}[m._statutPaie]||"9");
+    case "recu":        return String(m.recu_num||"");
+    default:            return "";
+  }
+}
+function _magFlechesTri(){
+  _MAG_COLS_TRI.forEach(c=>{
+    const el=G("magtri-"+c); if(!el) return;
+    el.textContent = (_magTri.col===c) ? (_magTri.sens>0?" ▲":" ▼") : "";
+    el.style.color = "var(--bleu)";
+  });
+}
+
 function chargerMagasinage(){
   const filtreStatut = G("mag-filtre-statut")?.value||"";
   const filtreClient = G("mag-filtre-client")?.value||"";
@@ -4427,6 +4560,14 @@ function chargerMagasinage(){
     if(filtreClient) filtered=filtered.filter(m=>m.client===filtreClient);
     if(filtreDebut) filtered=filtered.filter(m=>toComp(m.date_entree)>=filtreDebut);
     if(filtreFin)   filtered=filtered.filter(m=>toComp(m.date_entree)<=filtreFin);
+
+    // Tri demandé par clic sur l'en-tête de colonne (R29) — n'affecte pas les totaux
+    filtered = filtered.slice().sort((a,b)=>{
+      const va=_magValeurTri(a,_magTri.col), vb=_magValeurTri(b,_magTri.col);
+      if(typeof va==="number" && typeof vb==="number") return (va-vb)*_magTri.sens;
+      return String(va).localeCompare(String(vb),"fr",{numeric:true})*_magTri.sens;
+    });
+    _magFlechesTri();
 
     const enCours=list.filter(m=>m.statut==="en_cours");
     // Total facturable = dossiers RESTITUÉS uniquement (facture réellement émise).
@@ -4469,7 +4610,8 @@ function chargerMagasinage(){
       html+=`<tr style="${m._statutPaie==='impaye'&&m.statut!=='en_cours'?'background:#fff8f8':''}">
         <td><input type="checkbox" class="mag-cb" data-id="${m.id}" onchange="majSelMag()"></td>
         <td style="font-weight:700;font-family:monospace;font-size:11px">${m.immat||"—"}</td>
-        <td><strong>${m.client||"—"}</strong><br><span style="font-size:10px;color:var(--gris3)">${m.vehicule||""}</span></td>
+        <td>${m.vehicule||"—"}</td>
+        <td><strong>${m.client||"—"}</strong></td>
         <td>${m.date_entree||"—"}</td>
         <td>${m.date_sortie||'<span style="color:var(--gris3)">En cours</span>'}</td>
         <td style="font-weight:700;color:var(--bleu)">${jours}j</td>
@@ -4487,7 +4629,7 @@ function chargerMagasinage(){
           <button class="btn btn-danger btn-sm btn-icon adm-only" onclick="supprimerMag('${m.id}')">🗑</button>
         </div></td></tr>`;
     });
-    G("mag-tbody").innerHTML=html||`<tr><td colspan="15" style="text-align:center;color:var(--gris3);padding:24px">Aucun gardiennage</td></tr>`;
+    G("mag-tbody").innerHTML=html||`<tr><td colspan="16" style="text-align:center;color:var(--gris3);padding:24px">Aucun gardiennage</td></tr>`;
   }).catch(console.error);
 }
 
@@ -4579,6 +4721,7 @@ function majCalcLivraison(){
 }
 
 function ouvrirLivraison(id){
+  viderNotesRecu();   // R29 : pas de note héritée du paiement précédent
   G("livraison-mag-id").value=id;
   G("mag-date-sortie").value=new Date().toISOString().split("T")[0];
   G("mag-paiement-date").value=new Date().toISOString().split("T")[0];
@@ -4633,6 +4776,7 @@ async function confirmerLivraison(){
         montant:montantPaye, montant_net:net, jours,
         mode_paiement:mode, date_paiement:datePaie,
         statut_paiement:statutPaie,
+        note:lireNoteRecu("mag-paiement-note"),
         date_entree:m.date_entree||"—", date_sortie:dateSortie,
         createdAt:firebase.firestore.FieldValue.serverTimestamp()
       });
@@ -4648,6 +4792,7 @@ async function confirmerLivraison(){
 }
 
 function ouvrirPaiementMag(id){
+  viderNotesRecu();   // R29
   G("paiement-mag-id").value=id;
   G("paiement-mag-date").value=new Date().toISOString().split("T")[0];
   G("paiement-mag-montant").value="";
@@ -4698,6 +4843,7 @@ async function confirmerPaiementMag(){
       montant, montant_net:net, jours:m.jours||0,
       mode_paiement:mode, date_paiement:date,
       statut_paiement:solde?"paye":"partiel",
+      note:lireNoteRecu("paiement-mag-note"),
       date_entree:m.date_entree||"—", date_sortie:m.date_sortie||"—",
       createdAt:firebase.firestore.FieldValue.serverTimestamp()
     });
@@ -4742,21 +4888,22 @@ function exporterMagasinagePDF(){
 
   source.forEach(tr=>{
     const cells=[]; 
-    tr.querySelectorAll('td').forEach((td,i)=>{ if(i>0&&i<14) cells.push(td.textContent.trim().replace(/\s+/g,' ')); });
-    if(cells.length>2) rows.push(cells.slice(0,13));
+    // Colonnes 1 à 14 (Immat. → N° Reçu) : la colonne Véhicule a été séparée du Client (R29)
+    tr.querySelectorAll('td').forEach((td,i)=>{ if(i>0&&i<15) cells.push(td.textContent.trim().replace(/\s+/g,' ')); });
+    if(cells.length>2) rows.push(cells.slice(0,14));
   });
 
   if(!rows.length){ toast("Aucune ligne à exporter","err"); return; }
 
   doc.autoTable({
     startY:26,
-    head:[['Immat.','Client','Entrée','Sortie','Jours','Tarif/j','Total','Remise','Net','Payé','Reste','Statut','N° Reçu']],
+    head:[['Immat.','Véhicule','Client','Entrée','Sortie','Jours','Tarif/j','Total','Remise','Net','Payé','Reste','Statut','N° Reçu']],
     body:rows,
     headStyles:{fillColor:[26,37,64],textColor:255,fontSize:6,fontStyle:'bold'},
     bodyStyles:{fontSize:6},
     alternateRowStyles:{fillColor:[246,246,246]},
     margin:{left:8,right:8},
-    columnStyles:{0:{fontStyle:'bold'},11:{fontStyle:'bold'}}
+    columnStyles:{0:{fontStyle:'bold'},12:{fontStyle:'bold'}}
   });
   const nb=cochees.length>0?cochees.length:rows.length;
   doc.save('magasinage'+(cochees.length>0?'-selection':'-tous')+'.pdf');
@@ -5414,6 +5561,7 @@ function confirmerAnnulationPC(){
 }
 
 function ouvrirPaiementPC(id,montantTotal,dejaPaye,client,dossier,assureur){
+  viderNotesRecu();   // R29
   G("paiement-pc-id").value=id;
   G("paiement-pc-montant").value=Math.max(0,montantTotal-dejaPaye).toFixed(2);
   G("paiement-pc-date").value=new Date().toISOString().split("T")[0];
@@ -5464,6 +5612,7 @@ async function confirmerPaiementPC(){
       montant, montant_total:montantClient, montant_cumul:newPaye,
       mode_paiement:mode, date_paiement:date,
       statut_paiement:newPaye>=montantClient&&montantClient>0?"solde":"partiel",
+      note:lireNoteRecu("paiement-pc-note"),
       collection:"prises_en_charge", doc_id:id,
       createdAt:firebase.firestore.FieldValue.serverTimestamp()
     });
@@ -6452,6 +6601,7 @@ async function confirmerModifierClient(){
 }
 
 function ouvrirPaiement(id,type,collection,montant,paye,client,doc){
+  viderNotesRecu();   // R29
   G("paiement-doc-id").value=id;
   G("paiement-doc-type").value=collection;
   G("paiement-doc-montant-total").value=montant;
@@ -6540,6 +6690,7 @@ async function confirmerPaiement(){
       montant_cumul:newPaye,
       mode_paiement:mode, date_paiement:date,
       statut_paiement:solde?"solde":"partiel",
+      note:lireNoteRecu("paiement-note"),
       collection:col, doc_id:id,
       createdAt:firebase.firestore.FieldValue.serverTimestamp()
     });
@@ -7618,6 +7769,27 @@ function pdfCol(v,largeurMM){
   return t.substring(0, Math.max(6, Math.floor(largeurMM/1.3)));   // ~1,3 mm par caractère à 6,5 pt
 }
 
+// ── BLOC « NOTE » DES REÇUS ── (R29)
+// Dessiné seulement si une note a été saisie au moment du paiement.
+// Le nombre de lignes est calculé d'après la place restante : le bloc ne doit
+// jamais déborder sur le cachet, qui commence à 195 mm.
+function pdfBlocNote(doc, y, note){
+  const txt=pdfTexteSain(note);
+  if(!txt) return y;
+  const dispo=192-y;
+  if(dispo<13) return y;                       // pas la place : la note reste visible dans la liste des reçus
+  const maxLignes=Math.max(1, Math.min(5, Math.floor((dispo-8)/4.2)));
+  const lignes=doc.splitTextToSize(txt,182).slice(0,maxLignes);
+  const h=8+lignes.length*4.2;
+  doc.setFillColor(255,251,234); doc.setDrawColor(232,192,64); doc.setLineWidth(0.5);
+  doc.roundedRect(10,y,190,h,2,2,'FD');
+  doc.setTextColor(122,90,58); doc.setFont('helvetica','bold'); doc.setFontSize(7);
+  doc.text('NOTE',14,y+5);
+  doc.setTextColor(26,26,26); doc.setFont('helvetica','normal'); doc.setFontSize(8.5);
+  lignes.forEach((l,i)=>doc.text(l,30,y+5+i*4.2));
+  return y+h+4;
+}
+
 // ── Export / impression du Chiffre d'affaires & Remorquages ──
 // Reprend ce qui est affiché à l'écran : cartes de synthèse + tableau de détail.
 function exporterCARemorqPDF(imprimer){
@@ -8426,6 +8598,7 @@ function genererRecu(recu){
   // N° BL
   doc.setFillColor(246,246,246);doc.rect(10,y,190,7.5,'F');doc.setTextColor(122,90,58);doc.setFont('helvetica','bold');doc.setFontSize(7);doc.text('N° BON DE LIVRAISON :',13,y+4.8);doc.setTextColor(21,101,192);doc.setFont('helvetica','bold');doc.setFontSize(8.5);doc.text(recu.bon_num||'—',65,y+4.8);doc.setDrawColor(224,224,224);doc.setLineWidth(0.3);doc.line(10,y+7.5,200,y+7.5);y+=7.5;
   y=pdfL(y,'Chauffeur :',recu.chauffeur_nom||'—');y+=5;
+  y=pdfBlocNote(doc,y,recu.note);   // note libre saisie au paiement (R29)
   // Cachet
   const cachetSize=46,cachetX=210-12-cachetSize,cachetY=195;
   try{const cachetSrc=window.CACHET_DYNAMIC||CACHET_DATA;doc.addImage(cachetSrc,'PNG',cachetX,cachetY,cachetSize,cachetSize*0.72,'','FAST');}catch(e){}
@@ -8596,6 +8769,8 @@ function encaisserClient(id, nom, solde){
   if(isNaN(montant) || montant <= 0) return;
   const reste = Math.max(0, solde - montant);
   if(!confirm("Encaisser " + fmtMontant(montant) + " pour " + nom + " ?\nSolde restant : " + fmtMontant(reste))) return;
+  // Note facultative imprimée sur le reçu (R29) — Annuler ou champ vide = pas de note
+  const noteEnc=String(prompt("Note à faire figurer sur le reçu (facultatif) :","")||"").trim().slice(0,160);
   loader(true);
   const now = new Date();
   const dateStr = ("0"+now.getDate()).slice(-2)+"/"+("0"+(now.getMonth()+1)).slice(-2)+"/"+now.getFullYear();
@@ -8614,6 +8789,7 @@ function encaisserClient(id, nom, solde){
       mission: "Règlement compte client — Solde restant : "+fmtMontant(reste),
       date: dateStr,
       heure: heureStr,
+      note: noteEnc,
       type_encaissement: true,
       timestamp: firebase.firestore.FieldValue.serverTimestamp()
     });
@@ -8630,7 +8806,8 @@ function encaisserClient(id, nom, solde){
       solde_avant: solde,
       solde_apres: reste,
       date: dateStr,
-      heure: heureStr
+      heure: heureStr,
+      note: noteEnc
     });
   }).catch(()=>{ toast("Erreur","err"); loader(false); });
 }
@@ -8703,6 +8880,7 @@ function genererReçuEncaissement(data){
   doc.setFontSize(11);
   doc.text(fmtMontant(data.solde_apres||0)+((data.solde_apres||0)===0?' — SOLDÉ ✅':''),65,y+6);
   y+=9+5;
+  y=pdfBlocNote(doc,y,data.note);   // note libre saisie à l'encaissement (R29)
   // Cachet
   const cachetSize=46, cachetX=210-12-cachetSize, cachetY=195;
   try{ const cachetSrc2=window.CACHET_DYNAMIC||CACHET_DATA; doc.addImage(cachetSrc2,'PNG',cachetX,cachetY,cachetSize,cachetSize*0.72,'','FAST'); }catch(e){}
@@ -9140,6 +9318,7 @@ function exporterGPSSelection(){
 //  3. règle "samedi 7h-12h = NORMAL" dans calculerTarif)
 // ══════════════════════════════════════
 function ouvrirModalBLAdmin(){
+  viderNotesRecu();   // R29
   // Peupler les listes Client / Chauffeur depuis les données déjà chargées par l'admin
   const sc=G("bl-client");
   if(sc){ sc.innerHTML="<option value=''>— Client —</option>"; clientsList.forEach(cl=>{const o=document.createElement("option");o.value=cl.nom;o.textContent=cl.nom;sc.appendChild(o);}); }
@@ -9187,6 +9366,8 @@ function calculerTarif(now){
 async function sauvegarderBL(){
   const immat=G("bl-immat").value.trim().toUpperCase();
   const client=G("bl-client").value;
+  // Note du reçu : lue MAINTENANT, la fenêtre sera fermée quand le reçu sera écrit (R29)
+  const noteRecuBL=lireNoteRecu("bl-note");
   if(!immat||!client){ toast("Immatriculation et client obligatoires","err"); return; }
   // ── CHAUFFEUR OBLIGATOIRE ──
   // C'est lui qui porte le préfixe et le compteur. Sans lui, tous les BL
@@ -9267,7 +9448,7 @@ async function sauvegarderBL(){
           marque:payload.marque, modele:payload.modele, immatriculation:immat,
           mission:payload.lieu_embarquement+" → "+payload.destination,
           montant, date:payload.date_bl, heure:payload.heure_bl,
-          tarif:payload.tarif,
+          tarif:payload.tarif, note:noteRecuBL,
           timestamp:firebase.firestore.FieldValue.serverTimestamp()
         });
       }
