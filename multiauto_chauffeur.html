@@ -236,7 +236,7 @@ self.addEventListener('fetch', e => {
 </head>
 <body>
 
-<div class="auteur">Copyright KAB — R29</div>
+<div class="auteur">Copyright KAB — R30</div>
 <div class="loader" id="loader"><div class="spin"></div><div class="spin-txt" id="loader-txt">Chargement...</div></div>
 
 <!-- ══════════ MODAL NOUVEAU CLIENT ══════════ -->
@@ -1118,7 +1118,7 @@ function annulerTrajetEtRecommencer(){
   if(G("div-type-intervention")) G("div-type-intervention").style.display="block";
   gpsEmbPromise = captureGPSPromise().then(function(g){ gpsEmb=g; return g; });
   gpsDestPromise = null;
-  if(window.majStatutLive) window.majStatutLive({en_mission:false, lieu_embarquement:"", destination:""});
+  if(window.majStatutLive) window.majStatutLive(Object.assign({en_mission:false, lieu_embarquement:"", destination:""}, VEHICULE_LIVE_VIDE));
   afficherAlerte("✅ Trajet annulé — prêt pour une nouvelle mission");
 }
 
@@ -1233,6 +1233,23 @@ function restaurerBrouillon(){
   }catch(e){ console.warn("restaurerBrouillon:", e); }
 }
 
+// ── INFOS DU VÉHICULE REMORQUÉ REMONTÉES À L'ADMIN ── (R30)
+// Sans elles, le bouton « Reprendre » du tableau de bord ouvrait un BL sans
+// immatriculation ni véhicule : ces champs ne quittaient jamais le téléphone.
+// Envoyées au moment de l'embarquement, puis réactualisées à l'arrivée.
+var VEHICULE_LIVE_VIDE = {immat:"", marque:"", modele:"", client:"", tel:"", email:""};
+function infosVehiculeLive(){
+  var v=function(id){ var e=G(id); return e ? String(e.value||"").trim() : ""; };
+  return {
+    immat:  v("inp-immat").toUpperCase(),
+    marque: v("sel-marque"),
+    modele: v("sel-modele"),
+    client: v("sel-client"),
+    tel:    v("inp-tel"),
+    email:  v("inp-email")
+  };
+}
+
 function enregistrerEmbarquement(){
   var emb = G("inp-emb").value.trim();
   if(!emb){
@@ -1242,10 +1259,10 @@ function enregistrerEmbarquement(){
   embarquementFait=true;
   heureEmb=new Date();
 
-  if(window.majStatutLive) window.majStatutLive({
+  if(window.majStatutLive) window.majStatutLive(Object.assign({
     en_mission:true, lieu_embarquement:emb, destination:"",
     heure_debut_mission:new Date().toISOString()
-  });
+  }, infosVehiculeLive()));
 
   // GPS en arrière-plan — capture IMMÉDIATE et sauvegarde dès réception
   gpsEmbPromise = captureGPSPromise().then(function(g){
@@ -1305,7 +1322,7 @@ function majDestValidee(){
     G("zv-dest").style.display="flex";
     G("zv-dest-txt").textContent="🏁 "+dest;
     G("zv-dest-duree").textContent="";
-    if(window.majStatutLive) window.majStatutLive({destination:dest});
+    if(window.majStatutLive) window.majStatutLive(Object.assign({destination:dest}, infosVehiculeLive()));
   }
 }
 
@@ -2078,10 +2095,23 @@ window.seDeconnecter = async function(){
 // ════════════════════════════════════
 async function chargerClients(){
   try {
-    const snap = await getDocs(query(collection(db,"clients"), orderBy("nom","asc")));
+    // Pas d'orderBy("nom") : Firestore EXCLUT silencieusement les fiches sans ce
+    // champ. La liste pouvait donc paraître vide alors qu'elle ne l'était pas. (R30)
+    const snap = await getDocs(collection(db,"clients"));
     window.CLIENTS = [];
-    snap.forEach(d => window.CLIENTS.push(d.data().nom));
-    if(window.CLIENTS.length === 0){
+    snap.forEach(d => { const n=(d.data()||{}).nom; if(n) window.CLIENTS.push(n); });
+    window.CLIENTS.sort((a,b)=>String(a).localeCompare(String(b),"fr"));
+
+    // ── POURQUOI CE VERROU : ORIGINE DES DOUBLONS ET TRIPLONS ── (R30)
+    // Hors ligne, getDocs ne lève PAS d'erreur : il renvoie le cache, vide au
+    // premier lancement sur un téléphone. L'ancienne version en concluait que la
+    // collection était vide et recréait les 16 clients par défaut — à CHAQUE
+    // connexion sans réseau. D'où "Divers", "Assurance AXA"… en double et en triple.
+    // Désormais : on ne sème que si la réponse vient vraiment du SERVEUR et que la
+    // collection est réellement vide. Et les identifiants sont fixes, donc même si
+    // le semis se relançait, il réécrirait les mêmes fiches au lieu d'en créer.
+    const duServeur = !!(snap.metadata && snap.metadata.fromCache === false);
+    if(snap.empty && duServeur){
       const defauts = [
         "Divers","Assurance LADOM","Assurance AESIO","Assurance ALLIANZ",
         "Assurance AXA","Assurance GMF","Assurance MAAF","Assurance MAIF",
@@ -2089,12 +2119,13 @@ async function chargerClients(){
         "Mairie Mamoudzou","CHM","Police Nationale","Gendarmerie"
       ];
       for(const nom of defauts){
-        await addDoc(collection(db,"clients"),{
+        const cle = "defaut_" + normNomClient(nom).replace(/ /g,"_");
+        await setDoc(doc(db,"clients",cle),{
           nom, tel:"", mode_paiement:"", solde:0,
           createdAt: serverTimestamp()
-        });
+        },{merge:true});
       }
-      window.CLIENTS = defauts;
+      window.CLIENTS = defauts.slice();
     }
   } catch(e){
     console.warn("Clients hors-ligne:", e);
@@ -2318,7 +2349,7 @@ window.enregistrer = async function(){
     }
 
     await incrementerBL();
-    majStatutLive({en_mission:false, lieu_embarquement:"", destination:""});
+    majStatutLive(Object.assign({en_mission:false, lieu_embarquement:"", destination:""}, VEHICULE_LIVE_VIDE));
     terminer(bonNum, recuNum, payload);
 
   } catch(err){

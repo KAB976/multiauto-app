@@ -652,7 +652,7 @@ tr:hover td{background:var(--gris)}
     <div class="sb-user">
       <div class="sb-user-name" id="sb-nom">—</div>
       <div class="sb-user-role" id="sb-role">—</div>
-      <div id="app-version" style="font-size:10px;color:#9aa3b5;margin-top:6px;letter-spacing:.3px" title="Version du fichier en ligne">Version 21/11/2026 — R29</div>
+      <div id="app-version" style="font-size:10px;color:#9aa3b5;margin-top:6px;letter-spacing:.3px" title="Version du fichier en ligne">Version 26/11/2026 — R30</div>
     </div>
     <nav class="sb-nav">
       <div class="sb-section">Tableau de bord</div>
@@ -2529,7 +2529,10 @@ async function chargerAlertesMissions(){
       if(heures<2) return; // seuil : 2h
       bloques.push({id:d.id, nom:c.nom||"—", lieu:c.lieu_embarquement||"—", dest:c.destination||"",
         camion:c.camion||"", heures:heures, lat:c.lat, lng:c.lng,
-        debut:c.heure_debut_mission||""});
+        debut:c.heure_debut_mission||"",
+        // Véhicule remorqué + client remontés par l'appli chauffeur (R30)
+        immat:c.immat||"", marque:c.marque||"", modele:c.modele||"",
+        client:c.client||"", tel:c.tel||""});
     });
     bloques.sort((a,b)=>b.heures-a.heures);
     // Les détails restent côté JS : les boutons ne transportent que l'identifiant,
@@ -2542,7 +2545,8 @@ async function chargerAlertesMissions(){
       const mapsUrl=m.lat&&m.lng?`https://www.google.com/maps?q=${m.lat},${m.lng}`:"";
       html+=`<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 8px;border-bottom:1px solid var(--gris2);font-size:12px">
         <div><strong>${m.nom}</strong> ${m.camion?`(${m.camion})`:""}<br>
-          <span style="color:var(--gris3);font-size:11px">${m.lieu}${m.dest?" → "+m.dest:""}</span></div>
+          <span style="color:var(--gris3);font-size:11px">${m.lieu}${m.dest?" → "+m.dest:""}</span>
+          ${(m.immat||m.client)?`<br><span style="font-size:11px;color:var(--bleu);font-weight:600">${m.immat||""}${m.marque?" — "+m.marque+" "+(m.modele||""):""}${m.client?" · "+m.client:""}</span>`:""}</div>
         <div style="display:flex;align-items:center;gap:6px">
           <span style="background:var(--rouge);color:white;padding:2px 8px;border-radius:10px;font-weight:700;font-size:11px">${m.heures.toFixed(1)}h</span>
           ${mapsUrl?`<button class="btn btn-secondary btn-sm" onclick="window.open('${mapsUrl}','_blank')">📍</button>`:""}
@@ -2585,7 +2589,38 @@ function reprendreMissionLive(uid){
     if(G("bl-date"))  G("bl-date").value=d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2);
     if(G("bl-heure")) G("bl-heure").value=("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2);
   }
-  toast("Mission de "+nom+" reprise — complétez puis enregistrez. Pensez ensuite à « Clôturer ».");
+  // ── VÉHICULE REMORQUÉ ET CLIENT ── (R30)
+  // Remontés par l'appli chauffeur au moment de l'embarquement. Les missions
+  // ouvertes AVANT la mise à jour de l'appli chauffeur ne les ont pas : dans ce
+  // cas on le dit clairement au lieu d'ouvrir un formulaire vide sans explication.
+  if(G("bl-immat")) G("bl-immat").value=(m.immat||"").toUpperCase();
+  if(G("bl-tel"))   G("bl-tel").value=m.tel||"";
+  const scl=G("bl-client");
+  if(scl && m.client){
+    scl.value=m.client;
+    if(scl.value!==m.client) toast("Client « "+m.client+" » absent de la liste : à choisir à la main","err");
+  }
+  // Marque / modèle : les listes sont remplies de façon asynchrone par
+  // ouvrirModalBLAdmin, il faut donc attendre le catalogue avant de les positionner.
+  if(m.marque && typeof assurerCatalogueVehicules==="function"){
+    assurerCatalogueVehicules().then(function(){
+      remplirSelect("bl-marque", listeMarques(), "Marque");
+      const sm=G("bl-marque"); if(!sm) return;
+      sm.value=m.marque;
+      if(sm.value!==m.marque) return;          // marque inconnue du catalogue
+      if(typeof majModelesModal==="function") majModelesModal();
+      if(m.modele && G("bl-modele")) G("bl-modele").value=m.modele;
+    }).catch(function(){});
+  }
+  const manque=[];
+  if(!m.immat)  manque.push("immatriculation");
+  if(!m.marque) manque.push("véhicule");
+  if(!m.client) manque.push("client");
+  if(manque.length){
+    toast("Mission reprise. Le chauffeur n'avait pas encore renseigné : "+manque.join(", ")+" — à saisir à la main.","err");
+  }else{
+    toast("Mission de "+nom+" reprise — vérifiez puis enregistrez. Pensez ensuite à « Clôturer ».");
+  }
 }
 
 async function cloturerMissionLive(uid){
@@ -2600,6 +2635,7 @@ async function cloturerMissionLive(uid){
   try{
     await db.collection("chauffeurs_live").doc(uid).set({
       en_mission:false, lieu_embarquement:"", destination:"", heure_debut_mission:"",
+      immat:"", marque:"", modele:"", client:"", tel:"",   // véhicule remorqué (R30)
       updated_at:firebase.firestore.FieldValue.serverTimestamp()
     },{merge:true});
     logAudit("cloture_mission_non_validee",{chauffeur:nom, doc_id:uid});
@@ -5365,6 +5401,50 @@ function editerPC(id){
 // chaque orthographe, le nombre de dossiers réellement rattachés.
 // LECTURE SEULE : rien n'est modifié.
 // ══════════════════════════════════════════════════════════════
+// Fiches clients en double que l'on peut supprimer sans rien perdre — calculé par
+// detecterDoublonsClients, consommé par supprimerDoublonsVides. (R30)
+var _clientsASupprimer = [];
+var _soldesAFusionner  = {};
+
+async function supprimerDoublonsVides(){
+  if(!estAdminConnecte()){ toast("Action réservée à l'administrateur","err"); return; }
+  const liste=_clientsASupprimer.slice();
+  const soldes=Object.assign({},_soldesAFusionner);
+  if(!liste.length){ toast("Rien à supprimer","err"); return; }
+  const nbSoldes=Object.keys(soldes).length;
+  const apercu=liste.slice(0,12).map(c=>"• "+c.nom+"  (on garde « "+c.garde+" »)").join("\n")
+    + (liste.length>12 ? "\n… et "+(liste.length-12)+" autre(s)" : "");
+  if(!confirm("Supprimer "+liste.length+" fiche(s) client en double ?\n\n"+apercu
+    +"\n\nAucun BL, reçu, prise en charge ni gardiennage ne change : ils citent le client "
+    +"par son nom, et ce nom est conservé."
+    +(nbSoldes? "\n\n"+nbSoldes+" solde(s) seront additionnés sur la fiche conservée — aucun euro n'est perdu." : "")
+    +"\n\nCette action est définitive.")) return;
+  loader(true,"Suppression des doublons...");
+  try{
+    // Les soldes d'abord : si la suite échoue, on n'aura jamais supprimé
+    // une fiche dont le solde n'a pas encore été reporté.
+    for(const id of Object.keys(soldes)){
+      await db.collection("clients").doc(id).update({solde: soldes[id]});
+    }
+    // Firestore limite un lot à 500 opérations : on découpe par tranches de 400.
+    for(let i=0;i<liste.length;i+=400){
+      const lot=db.batch();
+      liste.slice(i,i+400).forEach(c=>lot.delete(db.collection("clients").doc(c.id)));
+      await lot.commit();
+    }
+    logAudit("suppression_doublons_clients",{nombre:liste.length, soldes_fusionnes:nbSoldes, noms:liste.map(c=>c.nom).slice(0,50)});
+    _soldesAFusionner={};
+    _clientsASupprimer=[];
+    toast(liste.length+" fiche(s) en double supprimée(s) ✅");
+    fermerModal("modal-doublons");
+    if(typeof chargerClients==="function") chargerClients();
+    if(typeof chargerListeClients==="function") chargerListeClients();
+  }catch(e){
+    toast("Erreur : "+((e&&(e.code||e.message))||e),"err"); console.error("supprimerDoublonsVides:",e);
+  }
+  loader(false);
+}
+
 async function detecterDoublonsClients(){
   loader(true,"Analyse des clients...");
   try{
@@ -5400,6 +5480,47 @@ async function detecterDoublonsClients(){
     });
     const doublons = Object.values(groupes).filter(g=>g.length>1);
 
+    // ── FICHES SUPPRIMABLES SANS RISQUE ── (R30)
+    // Deux situations très différentes, traitées séparément.
+    _clientsASupprimer = [];   // {id, nom, garde}
+    _soldesAFusionner  = {};   // {id conservé : solde total à réécrire}
+    const soldeDe = {}; cl.forEach(d=>{ soldeDe[d.id] = parseFloat((d.data()||{}).solde)||0; });
+
+    doublons.forEach(g=>{
+      // (1) ORTHOGRAPHE IDENTIQUE — c'est le cas des clients par défaut recréés
+      // plusieurs fois. Les BL, reçus, PC et gardiennages citent le client par son
+      // NOM, pas par son identifiant : ces fiches sont donc interchangeables.
+      // On en garde UNE, on y additionne les soldes, on supprime les autres.
+      // Aucun dossier ne change de main, aucun euro ne disparaît.
+      const parNom={}; g.forEach(c=>{ (parNom[c.nom]=parNom[c.nom]||[]).push(c); });
+      const representants=[];
+      Object.keys(parNom).forEach(nom=>{
+        const lot=parNom[nom];
+        const garde = lot.find(c=>(soldeDe[c.id]||0)!==0) || lot[0];
+        const soldeTotal = lot.reduce((s,c)=>s+(soldeDe[c.id]||0),0);
+        lot.forEach(c=>{ if(c.id!==garde.id) _clientsASupprimer.push({id:c.id, nom:c.nom, garde:garde.nom}); });
+        if(lot.length>1 && soldeTotal!==(soldeDe[garde.id]||0)) _soldesAFusionner[garde.id]=soldeTotal;
+        representants.push({...garde, solde:soldeTotal});
+      });
+
+      // (2) ORTHOGRAPHES DIFFÉRENTES ("GAA" / "gaa") — là, les dossiers ne portent
+      // pas le même nom : on ne supprime que les fiches citées NULLE PART et dont le
+      // solde est à zéro. Les autres restent à traiter à la main, rien n'est forcé.
+      if(representants.length>1){
+        const avecTotal = representants.map(c=>{
+          const u = usage[c.nom] || {bons:0,recus:0,pc:0,mag:0};
+          return {...c, total:u.bons+u.recus+u.pc+u.mag};
+        });
+        const garde = avecTotal.slice().sort((a,b)=>b.total-a.total)[0];
+        avecTotal.forEach(c=>{
+          if(c.id!==garde.id && c.total===0 && c.solde===0){
+            _clientsASupprimer.push({id:c.id, nom:c.nom, garde:garde.nom});
+            delete _soldesAFusionner[c.id];
+          }
+        });
+      }
+    });
+
     let html;
     if(!doublons.length){
       html = '<div style="padding:24px;text-align:center;color:var(--vert);font-weight:700">✅ Aucun doublon détecté</div>';
@@ -5407,6 +5528,19 @@ async function detecterDoublonsClients(){
       html = '<div style="font-size:12px;color:var(--gris3);margin-bottom:12px">'
            + doublons.length + ' groupe(s) de doublons. Pour chacun, gardez l\'orthographe la plus utilisée, '
            + 'rebasculez les dossiers des autres dessus, puis supprimez les fiches vides.</div>';
+      if(_clientsASupprimer.length){
+        html += '<div class="adm-only" style="background:#fffbea;border:1px solid #e8c040;border-radius:8px;padding:12px;margin-bottom:14px">'
+             + '<div style="font-weight:800;color:#7a5a3a;margin-bottom:4px">🧹 Nettoyage sans risque</div>'
+             + '<div style="font-size:12px;color:#7a5a3a;margin-bottom:10px">'
+             + _clientsASupprimer.length + ' fiche(s) en double peuvent être supprimées sans rien perdre : '
+             + 'les dossiers citent le client par son nom, et ce nom est conservé. '
+             + (Object.keys(_soldesAFusionner).length
+                 ? Object.keys(_soldesAFusionner).length + ' solde(s) seront additionnés sur la fiche conservée. '
+                 : '')
+             + 'Une fiche est toujours gardée par orthographe.</div>'
+             + '<button class="btn btn-danger btn-sm" onclick="supprimerDoublonsVides()">Supprimer ces '
+             + _clientsASupprimer.length + ' fiche(s)</button></div>';
+      }
       doublons.forEach(g=>{
         const lignes = g.map(c=>{
           const u = usage[c.nom] || {bons:0,recus:0,pc:0,mag:0};
